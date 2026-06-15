@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>命运签 · 梦幻粉紫 V4</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #FDF8FF; 
+  --felt: #F3E8FF;
+  --felt2: #FCE7F3;
+  --purple: #A855F7;
+  --purple-d: #9333EA;
+  --pink: #EC4899;
+  --text-main: #4C1D95;
+  --text-muted: #8B5CF6;
+  --white: #FFFFFF;
+  --border: rgba(168, 85, 247, 0.2);
+  
+  --card-w: 95px;
+  --card-h: 150px;
+}
+
+html, body { height: 100%; overflow-x: hidden; }
+body {
+  background: var(--bg);
+  color: var(--text-main);
+  font-family: 'Inter', sans-serif;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+}
+
+.bg-layer {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 60% at 20% 10%, rgba(236, 72, 153, 0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 60% at 80% 85%, rgba(168, 85, 247, 0.12) 0%, transparent 60%);
+}
+
+nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 32px;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 100;
+}
+.nav-logo {
+  font-family: 'Noto Serif SC', serif; font-size: 1.25rem; font-weight: 700;
+  background: linear-gradient(135deg, var(--purple), var(--pink));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  letter-spacing: 0.1em;
+}
+.nav-tabs {
+  display: flex; gap: 6px;
+  background: rgba(168, 85, 247, 0.08); border-radius: 20px; padding: 4px;
+}
+.nav-tab {
+  padding: 8px 20px; border-radius: 16px; border: none;
+  font-family: 'Inter', sans-serif; font-size: 0.85rem; font-weight: 500;
+  cursor: pointer; transition: all 0.3s ease;
+  color: var(--text-muted); background: transparent;
+}
+.nav-tab.active {
+  color: var(--white);
+  background: linear-gradient(135deg, var(--purple), var(--pink));
+  box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);
+}
+.nav-tab:hover:not(.active) { color: var(--purple-d); }
+
+.page { display: none; flex: 1; position: relative; z-index: 1; }
+.page.active { display: flex; flex-direction: column; }
+
+/* 抽签页 */
+#drawPage { align-items: center; padding: 40px 20px 80px; }
+.q-area { width: 100%; max-width: 520px; margin-bottom: 30px; text-align: center; }
+.q-label {
+  font-family: 'Noto Serif SC', serif; font-size: 0.85rem; letter-spacing: 0.15em;
+  color: var(--purple-d); margin-bottom: 12px; display: block; font-weight: 600;
+}
+.q-area textarea {
+  width: 100%; background: rgba(255, 255, 255, 0.8); border: 1px solid var(--border);
+  border-radius: 12px; padding: 16px 20px; font-family: 'Noto Serif SC', serif; font-size: 1.05rem;
+  color: var(--text-main); resize: none; height: 80px; outline: none; text-align: center;
+  transition: all 0.3s; box-shadow: 0 4px 20px rgba(168, 85, 247, 0.05);
+}
+.q-area textarea:focus { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.15); }
+.q-area textarea::placeholder { color: #C4B5FD; }
+
+.table-wrap { width: 100%; max-width: 640px; position: relative; margin-bottom: 40px; }
+.felt-table {
+  background: radial-gradient(circle at 50% 50%, #ffffff, #FDF8FF); border-radius: 30px;
+  border: 2px solid #F3E8FF; box-shadow: 0 10px 40px rgba(168, 85, 247, 0.1), inset 0 0 30px rgba(236, 72, 153, 0.05);
+  padding: 50px 20px; position: relative; min-height: 360px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.table-hint { font-size: 0.85rem; color: var(--text-muted); letter-spacing: 0.1em; text-align: center; font-weight: 500; position: absolute; bottom: 20px; left: 0; right: 0; pointer-events: none; }
+.cards-stage { position: relative; width: 100%; height: 240px; display: flex; align-items: center; justify-content: center; }
+
+/* 卡牌样式 */
+.pcard { position: absolute; width: var(--card-w); height: var(--card-h); cursor: pointer; perspective: 1000px; transform-origin: center bottom; transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); user-select: none; }
+.pcard-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); border-radius: 10px; }
+.pcard.flipped .pcard-inner { transform: rotateY(180deg); }
+.pcard-back, .pcard-front { position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+
+.pcard-back { background: linear-gradient(135deg, #E9D5FF, #FBCFE8); border: 2px solid #ffffff; box-shadow: 0 4px 15px rgba(168, 85, 247, 0.2); display: flex; align-items: center; justify-content: center; background-size: cover; background-position: center; }
+.pcard-back::before { content: ''; position: absolute; inset: 6px; border: 1px dashed rgba(255, 255, 255, 0.8); border-radius: 6px; pointer-events: none; }
+.pcard-back-icon { font-size: 2.5rem; color: #ffffff; text-shadow: 0 0 10px rgba(255, 255, 255, 0.8); pointer-events: none; }
+
+.pcard-front { background: #ffffff; transform: rotateY(180deg); border: 2px solid #F3E8FF; box-shadow: 0 8px 25px rgba(168, 85, 247, 0.15); display: flex; flex-direction: column; padding: 10px; }
+.pcard-front-center { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px; }
+.pcard-front-text { font-family: 'Noto Serif SC', serif; font-size: 0.9rem; font-weight: 700; color: var(--text-main); line-height: 1.5; }
+
+.pcard:hover:not(.flipped):not(.dealt) { transform: translateY(-20px) scale(1.08) !important; z-index: 50 !important; }
+.pcard:hover:not(.flipped):not(.dealt) .pcard-back { box-shadow: 0 12px 30px rgba(236, 72, 153, 0.3); }
+.pcard.flipped { cursor: default; z-index: 60 !important; }
+
+/* 揭晓区 */
+.reveal-area { width: 100%; max-width: 520px; display: none; margin-top: 10px; }
+.reveal-area.show { display: block; animation: reveal-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes reveal-in { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform: translateY(0); } }
+.reveal-panel { background: #ffffff; border: 1px solid var(--border); border-radius: 20px; padding: 30px 20px; text-align: center; box-shadow: 0 10px 40px rgba(168, 85, 247, 0.1); }
+.reveal-q { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 20px; font-weight: 500; }
+.reveal-text { font-family: 'Noto Serif SC', serif; font-size: 1.8rem; font-weight: 700; color: var(--pink); line-height: 1.5; margin-bottom: 24px; }
+.reveal-actions { display: flex; gap: 12px; justify-content: center; }
+
+.btn { padding: 10px 24px; border-radius: 12px; border: none; font-family: 'Inter', sans-serif; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-ghost { background: #F3E8FF; color: var(--purple-d); }
+.btn-ghost:hover { background: #E9D5FF; }
+.btn-primary { background: linear-gradient(135deg, var(--purple), var(--pink)); color: white; box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3); }
+.btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(236, 72, 153, 0.4); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.draw-action-bar { display: flex; gap: 12px; align-items: center; justify-content: center; width: 100%; max-width: 520px;}
+.draw-action-bar .btn { flex: 1; padding: 14px 0; font-size: 1.05rem; }
+
+/* 设置页 */
+#settingsPage { padding: 30px 20px 80px; max-width: 800px; margin: 0 auto; width: 100%; }
+.settings-header h2 { font-family: 'Noto Serif SC', serif; font-size: 1.6rem; font-weight: 700; color: var(--text-main); margin-bottom: 8px; }
+.settings-header p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px; }
+.s-toolbar { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; background: #ffffff; padding: 16px; border-radius: 16px; box-shadow: 0 4px 20px rgba(168, 85, 247, 0.05); align-items: center;}
+
+.s-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.s-card { background: #ffffff; border: 1px solid var(--border); border-radius: 12px; transition: all 0.2s; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.02); }
+.s-card:hover { border-color: var(--pink); box-shadow: 0 8px 20px rgba(236, 72, 153, 0.1); }
+.s-card-bar { height: 4px; width: 100%; }
+.s-card-body { padding: 16px; flex: 1; }
+.s-card-body textarea { width: 100%; background: transparent; border: none; outline: none; resize: none; font-family: 'Noto Serif SC', serif; font-size: 1rem; color: var(--text-main); min-height: 50px; line-height: 1.5; text-align: center; font-weight: 600; }
+.s-card-foot { padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #F3E8FF; background: #FDF8FF; }
+
+.color-dots { display: flex; gap: 6px; }
+.cdot { width: 14px; height: 14px; border-radius: 50%; cursor: pointer; transition: transform 0.2s; }
+.cdot:hover { transform: scale(1.2); }
+.cdot.sel { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--pink); }
+
+.s-add-slot { border: 2px dashed #D8B4FE; border-radius: 12px; background: rgba(255,255,255,0.5); display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 120px; cursor: pointer; transition: all 0.3s; color: var(--purple); font-weight: 600; }
+.s-add-slot:hover { border-color: var(--pink); color: var(--pink); background: #ffffff; }
+
+@keyframes card-deal {
+  0%   { opacity: 0; transform: var(--deal-from); }
+  100% { opacity: 1; transform: var(--deal-to); }
+}
+
+@media (max-width: 500px) {
+  :root { --card-w: 80px; --card-h: 125px; }
+  .s-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-layer"></div>
+
+<nav>
+  <div class="nav-logo">✨ 命运签</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" id="tab-draw" onclick="switchPage('draw')">抽 签</button>
+    <button class="nav-tab" id="tab-settings" onclick="switchPage('settings')">字 条</button>
+  </div>
+</nav>
+
+<!-- 抽签页 -->
+<div class="page active" id="drawPage">
+  <div class="q-area">
+    <label class="q-label">写下你的心事</label>
+    <textarea id="qInput" placeholder="点击这里，让卡牌给你答案..."></textarea>
+  </div>
+
+  <div class="table-wrap">
+    <div class="felt-table">
+      <div class="cards-stage" id="cardsStage"></div>
+      <div class="table-hint" id="tableHint">点击“发牌”即可开始</div>
+    </div>
+  </div>
+
+  <div class="draw-action-bar">
+    <button class="btn btn-ghost" id="shuffleBtn" onclick="doShuffle()" disabled>🔀 洗 牌</button>
+    <button class="btn btn-primary" id="dealBtn" onclick="doDeal()">✨ 发 牌</button>
+  </div>
+
+  <div class="reveal-area" id="revealArea">
+    <div class="reveal-panel">
+      <div class="reveal-q" id="revealQ"></div>
+      <div class="reveal-text" id="revealText"></div>
+      <div class="reveal-actions">
+        <button class="btn btn-primary" onclick="doRevealAgain()">再抽一次</button>
+        <button class="btn btn-ghost" onclick="resetAll()">重新发牌</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 设置页 -->
+<div class="page" id="settingsPage">
+  <div class="settings-header">
+    <h2>字条管理</h2>
+    <p>编辑你的专属字条内容。数据将自动保存在当前设备的浏览器中。</p>
+  </div>
+  
+  <div class="s-toolbar">
+    <button class="btn btn-primary" style="padding: 8px 16px;" onclick="addCard()">➕ 添加字条</button>
+    
+    <input type="file" id="bgUpload" accept="image/*" style="display:none" onchange="uploadCardBack(event)">
+    <button class="btn btn-ghost" style="padding: 8px 16px;" onclick="document.getElementById('bgUpload').click()">🖼️ 自定义卡背</button>
+    
+    <div style="width: 1px; height: 20px; background: #E9D5FF; margin: 0 4px;"></div>
+    
+    <!-- 导入/导出按钮组 -->
+    <button class="btn btn-ghost" style="padding: 8px 16px; font-size: 0.85rem;" onclick="exportData()">⬇️ 备份字条</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+    <button class="btn btn-ghost" style="padding: 8px 16px; font-size: 0.85rem;" onclick="document.getElementById('importFile').click()">⬆️ 导入备份</button>
+    
+    <div style="flex: 1;"></div>
+    <button class="btn" style="padding: 8px 16px; background:#FEE2E2; color:#EF4444;" onclick="clearAll()">🗑️ 清空</button>
+  </div>
+  
+  <div class="s-grid" id="sGrid"></div>
+</div>
+
+<script>
+const COLORS = [
+  { bar:'#A855F7', text:'#A855F7' },
+  { bar:'#EC4899', text:'#EC4899' },
+  { bar:'#3B82F6', text:'#3B82F6' },
+  { bar:'#10B981', text:'#10B981' },
+  { bar:'#F59E0B', text:'#F59E0B' },
+];
+
+function uid() { return Math.random().toString(36).slice(2,9); }
+
+// 默认的初始字条
+const DEFAULT_CARDS = [
+  { id:uid(), text:'听从直觉', color:0 },
+  { id:uid(), text:'立刻去见ta', color:1 },
+  { id:uid(), text:'先吃顿好吃的', color:4 },
+  { id:uid(), text:'别纠结了，去做！', color:2 },
+  { id:uid(), text:'时机未到，再等等', color:3 },
+  { id:uid(), text:'好好睡一觉再说', color:0 }
+];
+
+let cards = [];
+let customBackImg = "";
+
+// 🗄️ 从浏览器本地存储读取数据的逻辑
+function loadLocalData() {
+  try {
+    const localCards = localStorage.getItem('fortune_cards');
+    if (localCards) {
+      cards = JSON.parse(localCards);
+    } else {
+      cards = [...DEFAULT_CARDS];
+    }
+    
+    const localBack = localStorage.getItem('fortune_custom_back');
+    if (localBack) {
+      customBackImg = localBack;
+    }
+  } catch (e) {
+    console.error("加载本地数据失败，采用默认值", e);
+    cards = [...DEFAULT_CARDS];
+  }
+}
+
+// 💾 将最新数据写入浏览器本地存储的逻辑
+function saveLocalData() {
+  localStorage.setItem('fortune_cards', JSON.stringify(cards));
+  localStorage.setItem('fortune_custom_back', customBackImg);
+}
+
+// ⬇️ 导出备份功能
+function exportData() {
+  const dataStr = JSON.stringify({ cards, customBackImg }, null, 2);
+  const blob = new Blob([dataStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `命运签备份_${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ⬆️ 导入备份功能
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      if (imported && Array.isArray(imported.cards)) {
+        cards = imported.cards;
+        customBackImg = imported.customBackImg || "";
+        saveLocalData();
+        alert("📊 数据恢复成功！");
+        if (document.getElementById('settingsPage').classList.contains('active')) {
+          renderGrid();
+        }
+      } else {
+        alert("格式不太对哦，请上传正确的命运签备份文件。");
+      }
+    } catch (err) {
+      alert("解析文件失败，文件可能已损坏。");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function uploadCardBack(e) {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    customBackImg = ev.target.result;
+    saveLocalData(); // 自动保存卡背
+    alert("卡背更换成功并已自动储存！✨");
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+function switchPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(name+'Page').classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if (name === 'settings') renderGrid();
+}
+
+let phase = 'idle'; 
+let pcards = []; 
+let pickedCard = null;
+
+function validCards() { return cards.filter(c => c.text.trim()); }
+
+function calculateLayout(total, stageW, stageH) {
+  const positions = [];
+  if (total <= 15) {
+    const maxAngle = Math.min(60, total * 8); 
+    const fanRadius = Math.max(stageH * 1.1, 260); 
+    const cx = stageW / 2;
+    const cy = stageH + fanRadius * 0.6; 
+    for (let i = 0; i < total; i++) {
+      const t = total === 1 ? 0 : (i / (total - 1) - 0.5);
+      const angleDeg = t * maxAngle;
+      const angleRad = (angleDeg - 90) * Math.PI / 180;
+      positions.push({ 
+        x: cx + fanRadius * Math.cos(angleRad), 
+        y: cy + fanRadius * Math.sin(angleRad), 
+        rot: angleDeg, zIndex: i + 1 
+      });
+    }
+  } else {
+    const maxStep = 25; 
+    const totalWidth = (total - 1) * maxStep;
+    const step = totalWidth > (stageW - 60) ? (stageW - 60) / (total - 1) : maxStep;
+    const startX = (stageW - (total - 1) * step) / 2;
+    const cy = stageH / 2 + 10;
+    for (let i = 0; i < total; i++) {
+      const randomRot = (Math.random() - 0.5) * 16;
+      const randomY = (Math.random() - 0.5) * 10;
+      positions.push({ 
+        x: startX + i * step, 
+        y: cy + randomY, 
+        rot: randomRot, zIndex: i + 1 
+      });
+    }
+  }
+  return positions;
+}
+
+function doDeal() {
+  const vc = validCards();
+  if (vc.length < 2) return alert('请先在“字条”页添加至少2个内容哦~');
+
+  phase = 'dealt'; pickedCard = null;
+  document.getElementById('revealArea').classList.remove('show');
+  document.getElementById('revealArea').style.display = 'none';
+  document.getElementById('tableHint').textContent = '点击任意一张卡牌';
+  document.getElementById('dealBtn').disabled = true;
+  document.getElementById('shuffleBtn').disabled = false;
+
+  const stage = document.getElementById('cardsStage');
+  stage.innerHTML = ''; pcards = [];
+  
+  const stageW = stage.offsetWidth || 500;
+  const stageH = stage.offsetHeight || 240;
+  const positions = calculateLayout(vc.length, stageW, stageH);
+
+  vc.forEach((card, i) => {
+    const col = COLORS[card.color] || COLORS[0];
+    const pos = positions[i];
+    const el = document.createElement('div');
+    
+    const backStyle = customBackImg ? `background-image: url('${customBackImg}'); border: none;` : '';
+    const backIcon = customBackImg ? '' : '<div class="pcard-back-icon">✦</div>';
+
+    el.className = 'pcard'; el.dataset.id = card.id;
+    el.style.cssText = `
+      left: ${pos.x}px; top: ${pos.y}px;
+      transform: translate(-50%, -50%) rotate(${pos.rot}deg); z-index: ${pos.zIndex};
+      --deal-from: translate(-50%,-50%) rotate(0deg) scale(0.6) translateY(120px);
+      --deal-to: translate(-50%,-50%) rotate(${pos.rot}deg);
+      animation: card-deal ${0.3 + i * 0.05}s cubic-bezier(0.34,1.56,0.64,1) both;
+    `;
+    
+    el.innerHTML = `
+      <div class="pcard-inner">
+        <div class="pcard-back" style="${backStyle}">${backIcon}</div>
+        <div class="pcard-front">
+          <div class="pcard-front-center">
+            <div class="pcard-front-text" style="color:${col.text}">${escH(card.text)}</div>
+          </div>
+        </div>
+      </div>`;
+      
+    el.addEventListener('click', () => pickCard(el, card));
+    stage.appendChild(el); pcards.push(el);
+  });
+}
+
+function pickCard(el, card) {
+  if (phase !== 'dealt') return;
+  phase = 'picked'; pickedCard = card;
+
+  pcards.forEach(p => {
+    if (p !== el) {
+      p.style.transition = 'all 0.4s ease'; p.style.opacity = '0.2';
+      p.style.pointerEvents = 'none';
+    }
+  });
+
+  const stage = document.getElementById('cardsStage');
+  el.style.transition = 'all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)';
+  el.style.left = (stage.offsetWidth / 2) + 'px';
+  el.style.top = (stage.offsetHeight / 2) + 'px';
+  el.style.transform = 'translate(-50%, -50%) rotate(0deg) scale(1.15)';
+  el.style.zIndex = '100';
+
+  setTimeout(() => el.classList.add('flipped'), 400);
+  setTimeout(() => showReveal(card), 1000);
+
+  document.getElementById('shuffleBtn').disabled = true;
+  document.getElementById('tableHint').textContent = '宇宙回应了你的期待 ✨';
+}
+
+function showReveal(card) {
+  const q = document.getElementById('qInput').value.trim();
+  const col = COLORS[card.color] || COLORS[0];
+  document.getElementById('revealQ').textContent = q ? `关于“${q}”的答案：` : '给你的指引：';
+  const rt = document.getElementById('revealText');
+  rt.textContent = card.text;
+  rt.style.color = col.text;
+  const ra = document.getElementById('revealArea');
+  ra.style.display = 'block'; void ra.offsetWidth; ra.classList.add('show');
+}
+
+function doRevealAgain() {
+  if (!pickedCard) return;
+  const el = document.getElementById('cardsStage').querySelector(`[data-id="${pickedCard.id}"]`);
+  if (el) { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }
+  pcards = pcards.filter(p => p !== el);
+  pcards.forEach(p => { p.style.opacity = '1'; p.style.pointerEvents = 'auto'; });
+  pickedCard = null; phase = 'dealt';
+  document.getElementById('revealArea').classList.remove('show');
+  setTimeout(() => document.getElementById('revealArea').style.display='none', 300);
+  document.getElementById('tableHint').textContent = '换一张看看？';
+  document.getElementById('shuffleBtn').disabled = false;
+}
+
+function doShuffle() {
+  if (phase !== 'dealt') return;
+  document.getElementById('shuffleBtn').disabled = true;
+  document.getElementById('tableHint').textContent = '洗牌中...';
+
+  pcards.forEach((p, i) => {
+    p.style.transition = 'transform 0.2s';
+    const originalTransform = p.style.transform;
+    const rot = (Math.random() - 0.5) * 30;
+    p.style.transform = p.style.transform + ` translateY(-15px) rotate(${rot}deg)`;
+    setTimeout(() => {
+      p.style.transition = 'transform 0.4s cubic-bezier(0.34,1.56,0.64,1)';
+      p.style.transform = originalTransform;
+    }, 200 + Math.random() * 200);
+  });
+
+  setTimeout(() => {
+    document.getElementById('shuffleBtn').disabled = false;
+    document.getElementById('tableHint').textContent = '点击任意一张卡牌';
+  }, 600);
+}
+
+function resetAll() {
+  phase = 'idle'; pickedCard = null;
+  document.getElementById('cardsStage').innerHTML = ''; pcards = [];
+  document.getElementById('revealArea').classList.remove('show');
+  document.getElementById('revealArea').style.display='none';
+  document.getElementById('tableHint').textContent = '点击“发牌”即可开始';
+  document.getElementById('dealBtn').disabled = false;
+  document.getElementById('shuffleBtn').disabled = true;
+}
+
+function renderGrid() {
+  let h = '';
+  cards.forEach(card => {
+    const col = COLORS[card.color]||COLORS[0];
+    const dots = COLORS.map((c,i)=>
+      `<div class="cdot ${card.color===i?'sel':''}" style="background:${c.bar};" onclick="setCC('${card.id}',${i})"></div>`
+    ).join('');
+    
+    h += `<div class="s-card">
+      <div class="s-card-bar" style="background:${col.bar}"></div>
+      <div class="s-card-body">
+        <textarea placeholder="填入内容..." oninput="setCardText('${card.id}',this.value)">${escH(card.text)}</textarea>
+      </div>
+      <div class="s-card-foot">
+        <div class="color-dots">${dots}</div>
+        <button style="border:none; background:transparent; color:#EF4444; cursor:pointer;" onclick="delCard('${card.id}')">✕</button>
+      </div>
+    </div>`;
+  });
+  h += `<div class="s-add-slot" onclick="addCard()">➕ 新增字条</div>`;
+  document.getElementById('sGrid').innerHTML = h;
+}
+
+function escH(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// 所有数据变更操作都加入 saveLocalData()
+function setCardText(id,v){ 
+  const c=cards.find(c=>c.id===id); 
+  if(c) { c.text=v; saveLocalData(); } 
+}
+function setCC(id,ci){ 
+  const c=cards.find(c=>c.id===id); 
+  if(c){ c.color=ci; saveLocalData(); renderGrid(); } 
+}
+function delCard(id){ 
+  cards=cards.filter(c=>c.id!==id); 
+  saveLocalData(); 
+  renderGrid(); 
+}
+function addCard(){ 
+  cards.push({id:uid(),text:'',color:Math.floor(Math.random()*COLORS.length)}); 
+  saveLocalData(); 
+  renderGrid(); 
+}
+function clearAll(){ 
+  if(confirm('确定要清空所有字条吗？')) { 
+    cards=[]; 
+    saveLocalData(); 
+    renderGrid(); 
+  } 
+}
+
+// 🚀 页面初始化加载数据
+loadLocalData();
+</script>
+</body>
+</html>
